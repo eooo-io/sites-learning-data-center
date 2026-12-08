@@ -1,1 +1,43 @@
-# sites-learning-data-center
+# Data Center Observatory
+
+Explore a fictional inference facility from the utility entrance down to a GPU package. The same 40 component records power the architectural cutaway, the searchable equipment inspector and a directional systems map. [Open the Observatory](https://datacenter.eoooio.chatgpt.site)
+
+![Cutaway of the inference hall with an electrical yard to the west and a cooling plant to the east](docs/evidence/campus.png)
+
+## First request to first token
+
+1. Choose **One request** under **Guided explorations**. A prompt enters at the carrier fiber handoff. Step through the serving gateway and rack network.
+2. Select **Process the prompt** to inspect the warm worker’s GPU. During this forward pass, attention builds the context cache. At **First token**, the serving software samples a token from the scores. Step onward to repeated decoding and the streamed response.
+3. At the GPU, switch among **Data**, **Power** and **Heat**. Swap to **Systems map** for the same selected component. In the 3D view, orbit by dragging or using the arrow keys on the focused canvas, pinch/scroll to zoom and use two fingers or right drag to pan. Use the breadcrumbs or **Reset view** to return.
+4. Predict what happens above four requests per second, then change arrivals in the queue experiment. **Backup power** and **Thermal response** offer additional guided investigations. Share a component or tour stop using its URL.
+
+![Detailed inference rack](docs/evidence/rack.png)
+![Extracted server with the GPU and its cold plate](docs/evidence/server.png)
+
+## Run and verify
+
+From the repository root, serve the buildless application with `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000. With Node 18 or newer, run `npm test` to check identities, equipment hierarchy, selectable geometry, subsystem interfaces, routes, activity destinations and all eight queue settings. The site uses browser-native modules and bundles Three.js r160, OrbitControls and the Three.js MIT license.
+
+| Source | Responsibility |
+| --- | --- |
+| `dist/systems/` | Five independent subsystem modules defining geometry, explanations, typed ports, directed links and activities |
+| `dist/catalog.js` | Shared component graph and port-to-world coordinates |
+| `dist/geometry.js` | Scene assembly, primitive factories, deferred detail allocation and removable shell/sled transforms |
+| `dist/view.js`, `dist/project.js` | Three.js camera and ray selection, WebGL rendering, software depth-buffer rendering, directional traces |
+| `dist/app.js` | Tour and hash navigation, inspector, graph-derived 2D map, queue controls, theme |
+| `dist/systems/network.js` | Deterministic FIFO experiment with one warm worker |
+| `docs/evidence/` | Reproducible inspection renders, integration counts and coordination log |
+
+## Model boundaries and references
+
+The dimensions and equipment are illustrative. This facility uses one normal electrical feed with UPS bridging and a standby branch, two separately modeled cooling loops, a separate air-cooled row and one modeled serving path through a leaf/spine fabric. Power meter and thermal lesson values describe independent examples. Extracting a sled is an exploded teaching view. The highlighted connections show its installed relationships.
+
+The queue model starts empty, admits evenly spaced arrivals for ten seconds, and follows every arrival until service starts. Service takes 250 ms, with one worker and no continuous batching. Output measures waiting before service. At eight requests per second the 80 arrivals wait a mean of 4,937.5 ms.
+
+- Rack inlet measurements, aisle containment and heat removal. [US DOE data center design guide](https://www.energy.gov/sites/default/files/2024-07/best-practice-guide-data-center-design.pdf)
+- Facility distribution and backup power. [Uptime Institute facility case study](https://journal.uptimeinstitute.com/u-s-bank-upgrades-its-data-center-electrical-distribution/)
+- Liquid cooling and equipment interfaces. [Open Compute Project cooling environments](https://www.opencompute.org/projects/cooling-environments/)
+- Accelerator hardware and memory. [DGX system architecture example](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)
+- Context processing and generation. [TensorRT-LLM serving architecture](https://github.com/NVIDIA/TensorRT-LLM/blob/main/docs/source/features/disagg-serving.md)
+
+The companion learning sites cover [how language models learn](https://llm.eoooio.chatgpt.site) and [what happens inside the transformer](https://transformer.eoooio.chatgpt.site). See the [coordination evidence](docs/evidence/coordination.md) for the five-agent experiment and verification boundaries.

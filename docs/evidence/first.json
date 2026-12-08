@@ -1,0 +1,10 @@
+{
+  "components": 23,
+  "edges": 18,
+  "duplicateIds": 0,
+  "unresolvedEndpoints": 0,
+  "misaligned": [
+    "GPU-to-plate contact"
+  ],
+  "incompleteRoutes": []
+}

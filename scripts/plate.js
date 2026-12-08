@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import * as T from '../dist/three.module.js';
+import {modules,byId} from '../dist/catalog.js';
+import {assemble,cameraPose,home,cut} from '../dist/geometry.js';
+import {raster} from '../dist/project.js';
+const [name,id='campus']=process.argv.slice(2),n=byId.get(id),w=1040,h=590;
+const {model}=assemble(modules);cut(model,true,true,id==='server'?.72:0);
+const cam=new T.PerspectiveCamera(36,w/h,.008,200);
+const pos=id==='campus'?home.target:[...n.pos];if(id==='server')pos[2]+=.72;
+cameraPose(cam,pos,id==='campus'?home.distance:n.distance);
+const pixels=raster(model,cam,w,h);
+fs.writeFileSync(name,pixels);

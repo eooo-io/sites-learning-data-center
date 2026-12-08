@@ -1,0 +1,27 @@
+import {nodes,edges,byId,point} from '../dist/catalog.js';
+const routes=[['data','fiber','gpu'],['power','utility','gpu'],['heat','gpu','rejection']];
+const missing=edges.filter(e=>!byId.has(e.from)||!byId.has(e.to)||e.fromPort&&!byId.get(e.from).ports?.[e.fromPort]||e.toPort&&!byId.get(e.to).ports?.[e.toPort]);
+const incomplete=routes.filter(([flow,start,end])=>{
+ const seen=new Set([start]);for(const _ of nodes)for(const e of edges)if(e.flow===flow&&seen.has(e.from))seen.add(e.to);
+ return !seen.has(end);
+});
+const seams=[['nic','in',[.22,1.3,-.48]],['psu','in',[-.22,1.3,-.48]]];
+const contact=edges.find(e=>e.from==='gpu'&&e.to==='plate');
+const misaligned=seams.filter(([id,p,v])=>Math.hypot(...point(id,p).map((x,i)=>x-v[i]))>.002).map(x=>x[0]);
+if(!contact||Math.hypot(...point('gpu',contact.fromPort).map((x,i)=>x-point('plate',contact.toPort)[i]))>.002)misaligned.push('GPU-to-plate contact');
+const result={components:nodes.length,edges:edges.length,duplicateIds:nodes.length-byId.size,unresolvedEndpoints:missing.length,misaligned,incompleteRoutes:incomplete};
+console.log(JSON.stringify(result,null,2));if(result.duplicateIds||missing.length||misaligned.length||incomplete.length)process.exitCode=1;
+const {modules,network,power,cooling}=await import('../dist/catalog.js');
+const {assemble,cut}=await import('../dist/geometry.js');
+const fitted=assemble(modules,{deferDetails:true});fitted.loadDetails();cut(fitted.model,true,true,.8);
+const pickable=new Set();fitted.model.traverse(o=>{if(o.isMesh)pickable.add(o.userData.id)});
+for(const n of nodes){
+ if(!pickable.has(n.id)||!n.what||!n.input||!n.output)throw Error('Missing component handoff: '+n.id);
+ const parents=new Set([n.id]);let p=n;
+ while(p.parent){if(parents.has(p.parent)||!byId.has(p.parent))throw Error('Invalid hierarchy: '+n.id);parents.add(p.parent);p=byId.get(p.parent)}
+}
+for(const m of [network,power,cooling])for(const step of m.activity)if(!byId.has(step.id))throw Error('Invalid activity stop');
+for(let rate=1;rate<=8;rate++){
+ const r=network.simulate(rate),expected=Math.max(0,250-1000/rate)*(r.requests-1)/2;
+ if(Math.abs(r.meanDelayMs-expected)>1e-6)throw Error('Queue mismatch at '+rate);
+}
