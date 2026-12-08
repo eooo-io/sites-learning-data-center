@@ -27,9 +27,9 @@ export const edges=[
   link('rack-pdu','psu')
 ];
 export const activity = [
-  {title:'Grid supplies the rack',id:'utility',text:'At the start of this illustrative timeline, the utility supplies the load through the transformer, switchgear, UPS and busway. The battery bank is charged.'},
-  {title:'Battery bridges the gap',id:'ups',text:'At a simulated utility interruption, battery energy maintains the UPS output while the standby generator starts. Power (kW) is the delivery rate. Stored energy (kWh) limits how long the battery can maintain that rate.'},
-  {title:'Generator takes the load',id:'generator',text:'Once generator output stabilizes, transfer switchgear connects the alternate supply to the UPS. The generator supplies the continuing load and the batteries can recharge. Actual timing depends on the installation.'}
+  {title:'Grid supplies the rack',id:'utility',source:'grid',text:'At the start of this illustrative timeline, the utility supplies the load through the transformer, switchgear, UPS and busway. The battery bank is charged.'},
+  {title:'Battery bridges the gap',id:'ups',source:'battery',text:'At a simulated utility interruption, battery energy maintains the UPS output while the standby generator starts. Power (kW) is the delivery rate. Stored energy (kWh) limits how long the battery can maintain that rate.'},
+  {title:'Generator takes the load',id:'generator',source:'standby',text:'Once generator output stabilizes, transfer switchgear connects the alternate supply to the UPS. The generator supplies the continuing load and the batteries can recharge. Actual timing depends on the installation.'}
 ];
 const colors = {
   pad:0x9b9e91, curb:0xced0c3, ivory:0xcdcfb8, slate:0x445850,
@@ -73,7 +73,7 @@ export function build(T,root,api) {
 
   // Transformer tank, cooling fins, porcelain bushings and inspection cover.
   b('xfmr',[-11.9,.10,1.1],[1.77,.20,1.83],pad);
-  b('xfmr',[-11.9,.91,1.1],[1.04,1.38,1.12],slate);
+  b('xfmr',[-11.9,.91,1.1],[1.04,1.38,1.12],slate).userData.cover='windings';
   b('xfmr',[-11.9,1.64,1.1],[1.18,.09,1.26],metal);
   const fins=[];
   for(const side of [-1,1])
@@ -83,10 +83,11 @@ export function build(T,root,api) {
     c('xfmr',[-11.9,1.95,z],.043,.52,copper);
     for(let j=0;j<4;j++) c('xfmr',[-11.9,1.76+j*.09,z],.09,.042,ivory);
   }
-  b('xfmr',[-11.9,1.07,1.678],[.39,.23,.03],caution);
+  b('xfmr',[-11.9,1.07,1.678],[.39,.23,.03],caution).userData.cover='windings';
 
   // Switchboard doors share an enclosure and an insulated cable plinth.
   b('switchgear',[-9.65,.11,1.15],[1.26,.22,1.24],pad);
+  const transferStart=root.children.length;
   b('switchgear',[-9.65,.97,1.15],[.94,1.55,.91],metal);
   for(const x of [-9.89,-9.41]) {
     b('switchgear',[x,1.00,1.622],[.435,1.43,.035],slate);
@@ -94,9 +95,12 @@ export function build(T,root,api) {
     b('switchgear',[x+.125,.89,1.666],[.035,.13,.025],caution);
   }
 
+  for(const panel of root.children.slice(transferStart))panel.userData.cover='transfer';
+
   // Weather-housed generator, fuel base, radiator louvers and silenced exhaust.
   b('generator',[-10.2,.09,-2.36],[2.67,.18,1.57],pad);
   b('generator',[-10.2,.31,-2.36],[2.42,.30,1.22],dark);
+  const enclosureStart=root.children.length;
   b('generator',[-10.2,.91,-2.36],[2.34,1.12,1.13],amber);
   b('generator',[-10.2,1.50,-2.36],[2.41,.10,1.22],caution);
   b('generator',[-10.85,.94,-1.77],[.78,.85,.025],dark);
@@ -109,8 +113,11 @@ export function build(T,root,api) {
   c('generator',[-10.75,2.00,-2.5],.085,.15,metal);
   c('generator',[-10.75,2.08,-2.5],.118,.028,dark);
 
+  for(const panel of root.children.slice(enclosureStart))panel.userData.cover='engine';
+
   // Integrated battery cabinet and UPS maintenance panel.
   b('ups',[-8.75,.10,-.62],[1.43,.20,1.22],pad);
+  const cabinetStart=root.children.length;
   b('ups',[-8.72,.97,-.6],[.98,1.65,.82],ivory);
   b('ups',[-8.72,1.83,-.6],[1.06,.08,.91],metal);
   for(const x of [-8.98,-8.47]){
@@ -119,6 +126,7 @@ export function build(T,root,api) {
     b('ups',[x+.08,1.42,-.126],[.038,.023,.012],lamp);
     repeated('ups',boxes,dark,seq(5,i=>[x,.47+i*.074,-.147,.30,.028,.018]));
   }
+  for(const panel of root.children.slice(cabinetStart))panel.userData.cover='battery';
   p('ups',[[-8.22,.6,-.61],[-7.6,.6,-.61],[-7.6,2.65,-.61],[-7.6,2.65,-1.38],[-6.6,2.65,-1.38]],.059,metal);
 
   // Modular enclosed bus, wall hangers, branch tap and rack-side receptacles.

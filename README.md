@@ -4,6 +4,15 @@ Explore a fictional inference facility from the utility entrance down to a GPU p
 
 ![Cutaway of the inference hall with an electrical yard to the west and a cooling plant to the east](docs/evidence/campus.png)
 
+## Follow the data and power
+
+[Follow the data](https://datacenter.eoooio.chatgpt.site/#tour/signal/1) from the duplex fiber handoff to the GPU and back to the client. Step five opens a pluggable optical transceiver. Identify the ferrules, optical engine and contacts, then reassemble it before following the physical overhead bundle. The return leg reverses the route.
+
+[Follow the power](https://datacenter.eoooio.chatgpt.site/#tour/supply/1) from the utility entrance to the board. Open the transformer, transfer section, UPS battery cabinet, standby engine and server power supply. On the battery-bridge step the active trace begins at the UPS. On standby it begins at the generator. Both the architectural view and the circuit map use the selected source. Internal layouts are simplified teaching sections.
+
+![Exploded spine optic](docs/evidence/optic.png)
+![UPS drawer and inverter cutaway](docs/evidence/battery.png)
+
 ## Follow the heat
 
 [Enter the service-side rack](https://datacenter.eoooio.chatgpt.site/#tour/journey/1). Compare the optical jumpers, power leads and coolant fittings, then withdraw the sled, lift the lid and separate the cold plate. In the exploded cutaway the interface pad stays over the silicon while the copper base exposes its channels. Step forward to reinstall the hardware and follow the physical return route to the outdoor fan bank. Each stop can be paused, orbited or opened directly by URL.

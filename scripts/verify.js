@@ -39,3 +39,19 @@ cut(fitted.model,true,true,.8,{door:1,lid:1,plate:1});
 for(const [i,o] of pieces.entries())if(o.position.equals(rest[i][0])&&o.rotation.y===rest[i][1])throw Error('Stationary articulated part');
 cut(fitted.model,true,true,0,{door:0,lid:0,plate:0});
 for(const [i,o] of pieces.entries())if(!o.position.equals(rest[i][0])||o.rotation.y!==rest[i][1])throw Error('Cutaway reset drift');
+const {dataWalk,powerWalk,energized}=await import('../dist/flow-walks.js');
+for(const [flow,walk] of [['data',dataWalk],['power',powerWalk]]){
+ for(const step of walk){
+   if(!byId.has(step.id))throw Error('Missing stop in '+flow);
+   if(step.track && !edges.some(e=>e.flow===flow&&step.track[0]===e.from&&step.track[1]===e.to))throw Error('Disconnected camera track');
+   if(step.study && !fitted.model.children.some(o=>o.userData.study===step.study&&o.userData.id===step.id))throw Error('Missing cutaway');
+ }
+}
+for(const [source,expected] of [['grid',['utility']],['battery',['ups']],['standby',['generator']]]){
+ const active=edges.filter(e=>e.flow==='power'&&energized(e,source));
+ const roots=[...new Set(active.map(e=>e.from))].filter(id=>!active.some(e=>e.to===id));
+ if(roots.join()!==expected.join())throw Error('Incorrect power origin '+source);
+ let seen=new Set(roots);
+ for(const n of nodes)for(const e of active)if(seen.has(e.from))seen.add(e.to);
+ if(!seen.has('gpu'))throw Error('Lost rack continuity during '+source);
+}

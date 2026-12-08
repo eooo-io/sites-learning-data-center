@@ -1,3 +1,4 @@
+import {buildFlowDetails} from './flow-details.js';
 import {buildDetails} from './detail.js';
 import * as T from './three.module.js';
 export const home={target:[0,.45,0],direction:[19,16,24],distance:39};
@@ -35,6 +36,7 @@ export function assemble(modules,{deferDetails=false}={}){
     api.box('hall',[x,.006,z],[.70,.003,1.19],0x526265);
   }
   api.detail(()=>buildDetails(T,model,api));
+  api.detail(()=>buildFlowDetails(T,model,api));
   model.traverse(o=>{if(o.userData.sled)o.userData.originalZ=o.position.z});
   return {scene,model,api,loadDetails(){for(const create of pending.splice(0))create();model.traverse(o=>{if(o.userData.sled && o.userData.originalZ===undefined)o.userData.originalZ=o.position.z})}};
 }

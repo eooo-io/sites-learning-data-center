@@ -1,5 +1,6 @@
 import * as T from './three.module.js';
 import {OrbitControls} from './OrbitControls.js';
+import {energized} from './flow-walks.js';
 import {modules,byId,edges,point} from './catalog.js';
 import {assemble,cameraPose,home,cut} from './geometry.js';
 import {raster} from './project.js';
@@ -32,6 +33,8 @@ export function viewer(pick){
    if(!far)loadDetails();
    for(const obj of model.children){
      if(obj.userData.sled||obj.userData.fine||obj.userData.door)obj.visible=!far;
+     if(obj.userData.study)obj.visible=!far&&shot.study===obj.userData.study;
+     if(obj.userData.cover)obj.visible=shot.study!==obj.userData.cover&&(!obj.userData.sled||!far);
      if(['cluster','cpu-rack','storage'].includes(obj.userData.id))obj.visible=!shot.rear;
    }
 
@@ -41,8 +44,8 @@ export function viewer(pick){
  }
  function lines(t){
    ink.clearRect(0,0,w,h);
-   const notes=shot.rear?[['Optical fiber',[.17,1.81,-.77]],['Power cord',[-.20,.69,-.70]],['Coolant return',[.28,1.34,-.69]]]:
-     pose.plate?[['Interface pad',[0,1.311,.8]],['Coolant channels',[-.13,1.373,.8]]]:[];
+   const notes=shot.notes??(shot.rear?[['Optical fiber',[.17,1.81,-.77]],['Power cord',[-.20,.69,-.70]],['Coolant return',[.28,1.34,-.69]]]:
+     pose.plate?[['Interface pad',[0,1.311,.8]],['Coolant channels',[-.13,1.373,.8]]]:[]);
    const font=mobile()?10:12;
    ink.save();ink.font=font+'px ui-monospace, monospace';ink.lineWidth=1;
    notes.forEach(([label,p],i)=>{
@@ -55,7 +58,7 @@ export function viewer(pick){
    });ink.restore();
    if(!flow)return;
    const color={power:'#ffc261',data:'#56efdb',heat:'#ff9780'}[flow];ink.lineWidth=2;ink.strokeStyle=ink.fillStyle=color;
-   for(const e of edges.filter(e=>e.flow===flow)){
+   for(const e of edges.filter(e=>e.flow===flow&&energized(e,shot.source))){
     const route=[at(e.from,point(e.from,e.fromPort)),...(e.via||[]),at(e.to,point(e.to,e.toPort))].map(screen);if(rev&&flow==='data')route.reverse();
     ink.setLineDash(flow==='heat'?[5,4]:flow==='power'?[10,3]:[]);
     for(let i=1;i<route.length;i++){const [x,y,z]=route[i-1],[a,b,c]=route[i];
@@ -86,16 +89,24 @@ export function viewer(pick){
    if(hit)pick(hit.object.userData.id);
  });
  function aim(id,instant=false){
-   selected=id;travel=null;const n=byId.get(id),camp=id==='campus',p=camp?home.target:at(id,n.pos);
+   selected=id;travel=null;const n=byId.get(id),camp=id==='campus',p=shot.focus||(camp?home.target:at(id,n.pos));
    const d=camp?Math.max(home.distance,home.distance*1.65/camera.aspect):(shot.distance||n.distance)*(mobile()?1.25:1);
-   const dir=shot.rear?[1,.5,-2.35]:pose.plate?[.38,1.3,1.2]:home.direction;
+   const dir=shot.dir||(shot.rear?[1,.5,-2.35]:pose.plate?[.38,1.3,1.2]:home.direction);
    const center=new T.Vector3(...p),offset=new T.Vector3(...dir).normalize().multiplyScalar(d),pos=center.clone().add(offset);
-   if(shot.track&&!instant&&!reduced){
-     const edge=edges.find(e=>e.from===shot.track[0]&&e.to===shot.track[1]);
-     const points=[point(edge.from,edge.fromPort),...(edge.via||[]),point(edge.to,edge.toPort),p].map(a=>new T.Vector3(...a));
+   if((shot.track||shot.direction==='return'&&shot.dir)&&!instant&&!reduced){
+     const returning=shot.direction==='return';
+     let route=[];
+     if(returning){
+       let id='gpu',edge;
+       while((edge=edges.find(e=>e.flow==='data'&&e.to===id))){route.push(point(edge.to,edge.toPort),...[...(edge.via||[])].reverse(),point(edge.from,edge.fromPort));id=edge.from}
+     }else{
+       const edge=edges.find(e=>e.from===shot.track[0]&&e.to===shot.track[1]);
+       route=[point(edge.from,edge.fromPort),...(edge.via||[]),point(edge.to,edge.toPort)];
+     }
+     const points=[...route,p].map(a=>new T.Vector3(...a));
      const path=new T.CurvePath();let last=controls.target.clone();
      for(const pt of points){if(pt.distanceTo(last)>.001){path.add(new T.LineCurve3(last,pt));last=pt}}
-     if(path.curves.length){travel={path,offset,startOffset:camera.position.clone().sub(controls.target),start:performance.now()};target=null;dirty=true;return}
+     if(path.curves.length){travel={path,offset,duration:returning?3000:1850,startOffset:camera.position.clone().sub(controls.target),start:performance.now()};target=null;dirty=true;return}
    }
    if(instant||reduced||!renderer){camera.position.copy(pos);controls.target.copy(center);controls.update();target=null}else target={center,pos};dirty=true;
  }
@@ -110,7 +121,7 @@ export function viewer(pick){
      if(u===1)mechanism=null;
    }
    if(travel){
-     const u=Math.min(1,(t-travel.start)/1850),f=u*u*(3-2*u);
+     const u=Math.min(1,(t-travel.start)/travel.duration),f=u*u*(3-2*u);
      controls.target.copy(travel.path.getPoint(f));
      camera.position.copy(travel.startOffset).lerp(travel.offset,f).add(controls.target);controls.update();dirty=true;
      if(u===1)travel=null;

@@ -120,6 +120,7 @@ export function build(T,root,api) {
     if(move)batch.userData.sled=true;
     parts.forEach(([p,s],i)=>batch.setMatrixAt(i,matrix.compose(pos.fromArray(p),identity,scale.fromArray(s))));
     batch.computeBoundingSphere();
+    if(id==='psu')batch.userData.cover='supply';
     root.add(batch);
     };
     if(move && api.detail)api.detail(mount);else mount();
