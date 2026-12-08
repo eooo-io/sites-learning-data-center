@@ -26,6 +26,7 @@ export function renderWalkPanel(mode,index,active){
    else line('GPU B · awaiting activation');
    button(transferred?'Reset transfer':'Send activation',()=>{transferred=!transferred;repaint()});
    branch('Return to the data tour','#tour/signal/8');
+   if(index===2)branch('Optional · Lose one GPU','#tour/splitfail/1');
  }else if(active&&mode==='feedback'){
    line('Simulated · '+simulation.time+' s · '+simulation.load+' kW load · '+simulation.temp.toFixed(1)+' °C return · '+Math.round(simulation.fan)+'% fan command');
    const plot=document.createElementNS('http://www.w3.org/2000/svg','svg');

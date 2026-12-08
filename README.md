@@ -4,6 +4,12 @@ Explore a fictional inference facility from the utility entrance down to a GPU p
 
 ![Cutaway of the inference hall with an electrical yard to the west and a cooling plant to the east](docs/evidence/campus.png)
 
+## When a rack goes dark
+
+[Run the rack-outage capstone](https://datacenter.eoooio.chatgpt.site/#tour/outage/1). Interrupt a streaming response, advance the health check and follow the next prompt. Compare two warm copies in one rack with the same two copies spread across racks. The simulated gateway can queue a prompt while a spare loads an 8 GiB checkpoint, and a surviving warm worker serves four requests per second. Increase arrivals to overload it, then lower arrivals and watch the queue drain. Each run can be replayed independently.
+
+The clock and workload are illustrative. The gateway and shared storage survive the rack loss. Each worker keeps its own generation state, and an explicit retry starts the original prompt again. The [optional GPU experiment](https://datacenter.eoooio.chatgpt.site/#tour/splitfail/1) contrasts a second replica with a second stage of the same model.
+
 ## Load a model and explore the optional branches
 
 [Follow the model](https://datacenter.eoooio.chatgpt.site/#tour/model/1) from a saved checkpoint through the storage fabric, a host staging buffer and GPU memory. Inspect the SSD cutaway, copy the eight illustrative 1 GiB chunks, watch the runtime become ready, then send another request and compare the storage reads. The example uses one fixed checkpoint on a worker that stays online.

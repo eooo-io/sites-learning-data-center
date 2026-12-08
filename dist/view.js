@@ -3,6 +3,7 @@ import {OrbitControls} from './OrbitControls.js';
 import {energized} from './flow-walks.js';
 import {modules,byId,edges,point} from './catalog.js';
 import {assemble,cameraPose,home,cut} from './geometry.js';
+import {drawOutage} from './outage-overlay.js';
 import {raster} from './project.js';
 export function viewer(pick){
  const host=document.querySelector('#canvas'),markers=document.querySelector('#markers'),{scene,model,loadDetails}=assemble(modules,{deferDetails:true});
@@ -19,7 +20,7 @@ export function viewer(pick){
  const camera=new T.PerspectiveCamera(36,1,.006,220);
  const controls=new OrbitControls(camera,surface);controls.minDistance=.19;controls.maxDistance=83;controls.maxPolarAngle=Math.PI*.48;
  const ray=new T.Raycaster(),v=new T.Vector3(),mobile=()=>host.clientWidth<540;
- let shot={},pose={},travel=null,mechanism=null,lastCut=null;
+ let incident=null,shot={},pose={},travel=null,mechanism=null,lastCut=null;
  let currentCut={slide:0,door:0,lid:0,plate:0};
  let dirty=true,active=true,selected='campus',slide=0,flow='',rev=false,w=0,h=0,last=0,target=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +36,10 @@ export function viewer(pick){
      if(obj.userData.sled||obj.userData.fine||obj.userData.door)obj.visible=!far;
      if(obj.userData.study)obj.visible=!far&&shot.study===obj.userData.study;
      if(obj.userData.cover)obj.visible=shot.study!==obj.userData.cover&&(!obj.userData.sled||!far);
-     if(['cluster','cpu-rack','storage'].includes(obj.userData.id))obj.visible=!shot.rear;
+     if(['cluster','cpu-rack','storage'].includes(obj.userData.id)&&!obj.userData.study&&!obj.userData.cover){
+       const foreground=obj.userData.id!=='cluster'&&incident&&!incident.split;
+       obj.visible=!shot.rear&&!foreground;
+     }
    }
 
    if(renderer)renderer.render(scene,camera);
@@ -56,6 +60,7 @@ export function viewer(pick){
      ink.fillStyle='#ddf2d5';ink.beginPath();ink.arc(x,y,2,0,Math.PI*2);ink.fill();
      ink.fillStyle='#183036';ink.fillRect(tx,ty-10,len,20);ink.fillStyle='#e7eee6';ink.fillText(label,tx+7,ty+4);
    });ink.restore();
+   if(incident){drawOutage(ink,screen,incident,w,h,slide);return}
    if(!flow)return;
    const color={model:'#d6b2ff',peer:'#f4b4d7',control:'#aadc87',power:'#ffc261',data:'#56efdb',heat:'#ff9780'}[flow];ink.lineWidth=2;ink.strokeStyle=ink.fillStyle=color;
    for(const e of edges.filter(e=>e.flow===flow&&energized(e,shot.source))){
@@ -131,7 +136,7 @@ export function viewer(pick){
    else if(flow&&!reduced&&t-last>33){lines(t);last=t}
  }
  requestAnimationFrame(draw);
- return {aim,flow(f,r=false){flow=f;rev=r;dirty=true},cut(roof,wall,s,action,frame){pose=action;shot=frame;if(s||frame.rear||action.door)loadDetails();slide=s?.8:0;
+ return {aim,incident(value){incident=value;dirty=true},flow(f,r=false){flow=f;rev=r;dirty=true},cut(roof,wall,s,action,frame){pose=action;shot=frame;if(s||frame.rear||action.door)loadDetails();slide=s?.8:0;
  const to={slide,door:+action.door,lid:+action.lid,plate:+action.plate};
  const key=JSON.stringify([roof,wall,to]);if(key!==lastCut){
    if(lastCut===null||reduced){currentCut=to;cut(model,roof,wall,slide,to);mechanism=null}

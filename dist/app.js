@@ -4,11 +4,13 @@ import {heatWalk} from "./heat-walk.js";
 import {dataWalk,powerWalk,energized} from './flow-walks.js';
 import {modelWalk,peerWalk,controlWalk} from './worker-walks.js';
 import {renderWalkPanel} from './worker-panel.js';
-const tours={model:modelWalk,peer:peerWalk,feedback:controlWalk,signal:dataWalk,supply:powerWalk,journey:heatWalk,
+import {outageWalk,splitFailureWalk} from './outage.js';
+import {enterIncident,incidentFrame,drawIncidentMap} from './outage-panel.js';
+const tours={outage:outageWalk,splitfail:splitFailureWalk,model:modelWalk,peer:peerWalk,feedback:controlWalk,signal:dataWalk,supply:powerWalk,journey:heatWalk,
  tour:[['campus','Walk the campus','Find the electrical yard, rack hall and outdoor cooling plant. Each supports the same inference request.'],['hall','Open the compute hall','Look for the two rack rows. Toggle the roof or wall to see their service corridors.'],['rack','Enter the inference rack','Find the server, its rack switch, its power feed and its coolant manifold.'],['server','Pull out the server','The sled carries processors, memory and a network interface. The exploded view separates it from the surrounding racks.'],['gpu','Meet the accelerator','The forward pass you saw in Transformer Observatory happens here. Model weights stay resident while the worker handles requests.'],['plate','Follow the heat','The cold plate takes heat from the GPU. Follow the manifold to see where the heat leaves the rack.'],['rejection','Return outdoors','The facility loop carries heat to these coils. Fans move outside air through them.']].map(([id,title,text])=>({id,title,text})),
  request:network.activity,power:power.activity,heat:cooling.activity
 };
-const modeNames={model:'Follow the model',peer:'GPU interconnect',feedback:'Cooling feedback',signal:'Follow the data',supply:'Follow the power',journey:'Follow the heat',tour:'Campus tour',request:'One request',power:'Backup power',heat:'Thermal response'};
+const modeNames={outage:'When a rack goes dark',splitfail:'GPU stage failure',model:'Follow the model',peer:'GPU interconnect',feedback:'Cooling feedback',signal:'Follow the data',supply:'Follow the power',journey:'Follow the heat',tour:'Campus tour',request:'One request',power:'Backup power',heat:'Thermal response'};
 let section=true;
 let rear=false,door=false,lid=false,plateLift=false;
 let view=null,index=0,mode='tour',activeTour=false,selected='campus',map=false,flow='',roof=true,wall=true,sled=false,collapsed=false,timer=null;
@@ -28,6 +30,7 @@ function read(){
 }
 function drawMap(){
  const box=$('map');box.replaceChildren();
+ const incident=incidentFrame();if(incident){drawIncidentMap(box,incident);return}
  const routes=[];
  for(const [kind,labels] of Object.entries({model:{storage:'Checkpoint transfer'},peer:{gpu:'Stage A → stage B'},control:{'return-probe':'Sensor reading → fan command'},data:{fiber:'Request'},power:{utility:'Utility feed',generator:'Standby feed'},heat:{gpu:'Heat rejection','cpu-rack':'Air cooling'}})){
    const source=activeTour?tours[mode][index].source:null;
@@ -68,6 +71,17 @@ function paint(focus){
  $('prev').disabled=index===0;$('next').textContent=index===tours[mode].length-1?'Restart':'Next step';
  $('tourbar').hidden=!activeTour;$('tourStep').textContent=$('counter').textContent;$('tourHeading').textContent=step.title;$('tourPrimer').textContent=step.text;$('tourPrev').disabled=index===0;
  for(const [id,val] of [['rear',rear],['door',door],['lid',lid],['plateLift',plateLift]])pressed($(id),val);
+ function updateIncident(){
+   const frame=incidentFrame();
+   view?.incident(frame);
+   if(frame&&!frame.split)$('stageMeta').textContent=frame.gateway;
+   if(map)drawMap();
+ }
+ enterIncident(activeTour?mode:'',index,updateIncident);
+ view?.incident(incidentFrame());
+ const lab=!!incidentFrame();
+ $('play').disabled=lab;if(lab)stop();
+ if(lab){$('stageName').textContent=mode==='outage'?'Inference hall · outage replay':'Two-stage model';$('stageMeta').textContent=incidentFrame().gateway||(map?'Logical connections':'Live simulation');}
  renderWalkPanel(mode,index,activeTour);
  const shot=activeTour?step:{};
  if(shot.meter)$('stageMeta').textContent=shot.meter;

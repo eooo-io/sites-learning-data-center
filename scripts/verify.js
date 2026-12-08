@@ -65,3 +65,25 @@ if(serve(true).checkpointGiB!==0||serve(false).residentGiB!==8||pipeline([2,1,-1
 const first=samplePlant({...initialPlant(),load:80});
 let settled=first;for(let i=0;i<80;i++)settled=samplePlant(settled);
 if(first.temp<=35||first.fan<=40||Math.abs(settled.temp-35)>.05||Math.abs(settled.fan-80)>.1)throw Error('Feedback loop failed to settle');
+
+const incident=await import('../dist/outage.js');
+const {strict:assert}=await import('node:assert');
+for(let run=0;run<3;run++){
+ const s=incident.newRun(run);
+ incident.interrupt(s);incident.advance(s,1);
+ assert.equal(incident.readyWorker(s),'');assert.equal(s.backlog,1);
+ incident.advance(s,1);
+ if(run===1){
+   assert.equal(s.loaded,0);assert.equal(s.served,0);
+   incident.advance(s,4);assert.equal(s.loaded,8);assert.equal(incident.readyWorker(s),'');
+   incident.advance(s,1);
+ }
+ assert.equal(incident.readyWorker(s),run===0?'A2':'B1');assert.equal(s.served,1);
+ assert.equal(s.retried,false);
+ if(run===2){
+   s.arrivals=8;incident.advance(s,5);assert.equal(s.backlog,20);
+   incident.retry(s);assert.equal(s.retryPosition,17);
+   s.arrivals=2;incident.advance(s,15);assert.equal(s.backlog,0);
+ }else incident.retry(s);
+ assert.equal(s.retried,true);
+}
