@@ -55,3 +55,13 @@ for(const [source,expected] of [['grid',['utility']],['battery',['ups']],['stand
  for(const n of nodes)for(const e of active)if(seen.has(e.from))seen.add(e.to);
  if(!seen.has('gpu'))throw Error('Lost rack continuity during '+source);
 }
+const {modelWalk,peerWalk,controlWalk,serve,pipeline,initialPlant,samplePlant}=await import('../dist/worker-walks.js');
+for(const [kind,walk] of [['model',modelWalk],['peer',peerWalk],['control',controlWalk]]){
+ for(const step of walk){
+   if(!byId.has(step.id)||step.track&&!edges.some(e=>e.flow===kind&&e.from===step.track[0]&&e.to===step.track[1]))throw Error('Missing serving walk route: '+step.title);
+ }
+}
+if(serve(true).checkpointGiB!==0||serve(false).residentGiB!==8||pipeline([2,1,-1,3]).score!==5)throw Error('Serving example mismatch');
+const first=samplePlant({...initialPlant(),load:80});
+let settled=first;for(let i=0;i<80;i++)settled=samplePlant(settled);
+if(first.temp<=35||first.fan<=40||Math.abs(settled.temp-35)>.05||Math.abs(settled.fan-80)>.1)throw Error('Feedback loop failed to settle');

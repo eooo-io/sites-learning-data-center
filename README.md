@@ -1,8 +1,16 @@
 # Data Center Observatory
 
-Explore a fictional inference facility from the utility entrance down to a GPU package. The same 40 component records power the architectural cutaway, the searchable equipment inspector and a directional systems map. [Open the Observatory](https://datacenter.eoooio.chatgpt.site)
+Explore a fictional inference facility from the utility entrance down to a GPU package. The same 42 component records power the architectural cutaway, the searchable equipment inspector and a directional systems map. [Open the Observatory](https://datacenter.eoooio.chatgpt.site)
 
 ![Cutaway of the inference hall with an electrical yard to the west and a cooling plant to the east](docs/evidence/campus.png)
+
+## Load a model and explore the optional branches
+
+[Follow the model](https://datacenter.eoooio.chatgpt.site/#tour/model/1) from a saved checkpoint through the storage fabric, a host staging buffer and GPU memory. Inspect the SSD cutaway, copy the eight illustrative 1 GiB chunks, watch the runtime become ready, then send another request and compare the storage reads. The example uses one fixed checkpoint on a worker that stays online.
+
+From the GPU stop on the data tour, [follow the computation](https://datacenter.eoooio.chatgpt.site/#tour/peer/1) through two groups of layers. Send an example activation over the on-board link to the second device. The four-number calculation illustrates the interface between stages.
+
+At the outdoor cooler on the heat tour, [follow the control signal](https://datacenter.eoooio.chatgpt.site/#tour/feedback/1). Double the load and advance five seconds at a time. Compare return temperature, fan command and the temperature trace. The simplified feedback model assumes fixed ambient conditions, a lumped thermal mass and a 35 °C target.
 
 ## Follow the data and power
 

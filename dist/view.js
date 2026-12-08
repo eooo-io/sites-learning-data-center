@@ -23,7 +23,7 @@ export function viewer(pick){
  let currentCut={slide:0,door:0,lid:0,plate:0};
  let dirty=true,active=true,selected='campus',slide=0,flow='',rev=false,w=0,h=0,last=0,target=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const moving=new Set(['server','gpu','psu','nic','plate','hbm','host-cpu','dimm','fabric-link']);
+ const moving=new Set(['server','gpu','psu','nic','plate','hbm','host-cpu','dimm','fabric-link','peer-gpu']);
  function at(id,p){const a=[...p];if(moving.has(id))a[2]+=slide;if(id==='plate'&&pose.plate){a[0]-=.13;a[1]+=.053}return a}
  const tags=[['utility','Electrical yard'],['rack','Compute hall'],['rejection','Cooling plant']];
  for(const [id,title] of tags){const b=document.createElement('button');b.className='marker';b.textContent=title;b.onclick=()=>pick(id);markers.append(b)}
@@ -57,7 +57,7 @@ export function viewer(pick){
      ink.fillStyle='#183036';ink.fillRect(tx,ty-10,len,20);ink.fillStyle='#e7eee6';ink.fillText(label,tx+7,ty+4);
    });ink.restore();
    if(!flow)return;
-   const color={power:'#ffc261',data:'#56efdb',heat:'#ff9780'}[flow];ink.lineWidth=2;ink.strokeStyle=ink.fillStyle=color;
+   const color={model:'#d6b2ff',peer:'#f4b4d7',control:'#aadc87',power:'#ffc261',data:'#56efdb',heat:'#ff9780'}[flow];ink.lineWidth=2;ink.strokeStyle=ink.fillStyle=color;
    for(const e of edges.filter(e=>e.flow===flow&&energized(e,shot.source))){
     const route=[at(e.from,point(e.from,e.fromPort)),...(e.via||[]),at(e.to,point(e.to,e.toPort))].map(screen);if(rev&&flow==='data')route.reverse();
     ink.setLineDash(flow==='heat'?[5,4]:flow==='power'?[10,3]:[]);
@@ -100,8 +100,8 @@ export function viewer(pick){
        let id='gpu',edge;
        while((edge=edges.find(e=>e.flow==='data'&&e.to===id))){route.push(point(edge.to,edge.toPort),...[...(edge.via||[])].reverse(),point(edge.from,edge.fromPort));id=edge.from}
      }else{
-       const edge=edges.find(e=>e.from===shot.track[0]&&e.to===shot.track[1]);
-       route=[point(edge.from,edge.fromPort),...(edge.via||[]),point(edge.to,edge.toPort)];
+       const edge=edges.find(e=>e.flow===flow&&e.from===shot.track[0]&&e.to===shot.track[1])||edges.find(e=>e.from===shot.track[0]&&e.to===shot.track[1]);
+       route=[at(edge.from,point(edge.from,edge.fromPort)),...(edge.via||[]),at(edge.to,point(edge.to,edge.toPort))];
      }
      const points=[...route,p].map(a=>new T.Vector3(...a));
      const path=new T.CurvePath();let last=controls.target.clone();

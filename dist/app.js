@@ -2,11 +2,13 @@ import {nodes,edges,byId,network,cooling,power} from './catalog.js';
 const $=id=>document.getElementById(id);
 import {heatWalk} from "./heat-walk.js";
 import {dataWalk,powerWalk,energized} from './flow-walks.js';
-const tours={signal:dataWalk,supply:powerWalk,journey:heatWalk,
+import {modelWalk,peerWalk,controlWalk} from './worker-walks.js';
+import {renderWalkPanel} from './worker-panel.js';
+const tours={model:modelWalk,peer:peerWalk,feedback:controlWalk,signal:dataWalk,supply:powerWalk,journey:heatWalk,
  tour:[['campus','Walk the campus','Find the electrical yard, rack hall and outdoor cooling plant. Each supports the same inference request.'],['hall','Open the compute hall','Look for the two rack rows. Toggle the roof or wall to see their service corridors.'],['rack','Enter the inference rack','Find the server, its rack switch, its power feed and its coolant manifold.'],['server','Pull out the server','The sled carries processors, memory and a network interface. The exploded view separates it from the surrounding racks.'],['gpu','Meet the accelerator','The forward pass you saw in Transformer Observatory happens here. Model weights stay resident while the worker handles requests.'],['plate','Follow the heat','The cold plate takes heat from the GPU. Follow the manifold to see where the heat leaves the rack.'],['rejection','Return outdoors','The facility loop carries heat to these coils. Fans move outside air through them.']].map(([id,title,text])=>({id,title,text})),
  request:network.activity,power:power.activity,heat:cooling.activity
 };
-const modeNames={signal:'Follow the data',supply:'Follow the power',journey:'Follow the heat',tour:'Campus tour',request:'One request',power:'Backup power',heat:'Thermal response'};
+const modeNames={model:'Follow the model',peer:'GPU interconnect',feedback:'Cooling feedback',signal:'Follow the data',supply:'Follow the power',journey:'Follow the heat',tour:'Campus tour',request:'One request',power:'Backup power',heat:'Thermal response'};
 let section=true;
 let rear=false,door=false,lid=false,plateLift=false;
 let view=null,index=0,mode='tour',activeTour=false,selected='campus',map=false,flow='',roof=true,wall=true,sled=false,collapsed=false,timer=null;
@@ -16,18 +18,18 @@ theme();$('theme').onclick=()=>{const dark=document.documentElement.classList.to
 function dest(id,step=false){const h=step?'tour/'+mode+'/'+(index+1):id;if(location.hash.slice(1)===h)read();else location.hash=h}
 function link(id,label){const a=document.createElement('a');a.href='#'+id;a.textContent=label||byId.get(id).name;return a}
 function unique(ids){return [...new Set(ids.filter(id=>byId.has(id)))]}
-const sledNodes=['server','gpu','nic','psu','hbm','host-cpu','dimm','fabric-link','plate'];
+const sledNodes=['server','gpu','nic','psu','hbm','host-cpu','dimm','fabric-link','peer-gpu','plate'];
 function read(){
  const bits=location.hash.slice(1).split('/');activeTour=bits[0]==='tour'&&Object.hasOwn(tours,bits[1]);
  if(activeTour){mode=bits[1];index=Math.max(0,Math.min(tours[mode].length-1,(parseInt(bits[2])||1)-1));selected=tours[mode][index].id;
- flow=({signal:'data',supply:'power',journey:index>=4?'heat':'',tour:index>=5?'heat':'',request:'data',heat:'heat',power:'power'})[mode];
+ flow=({model:index>=1&&index<=4?'model':'',peer:'peer',feedback:'control',signal:'data',supply:'power',journey:index>=4?'heat':'',tour:index>=5?'heat':'',request:'data',heat:'heat',power:'power'})[mode];
  }else{selected=byId.has(bits[0])?bits[0]:'campus';stop()}
  if(selected!=='campus'){roof=true;wall=true}sled=sledNodes.includes(selected);const step=activeTour?tours[mode][index]:{};section=true;if(step.installed)sled=false;rear=!!step.rear;door=sled;lid=sled&&step.lid!==false;plateLift=!!step.plate;collapsed=false;paint(true)
 }
 function drawMap(){
  const box=$('map');box.replaceChildren();
  const routes=[];
- for(const [kind,labels] of Object.entries({data:{fiber:'Request'},power:{utility:'Utility feed',generator:'Standby feed'},heat:{gpu:'Heat rejection','cpu-rack':'Air cooling'}})){
+ for(const [kind,labels] of Object.entries({model:{storage:'Checkpoint transfer'},peer:{gpu:'Stage A → stage B'},control:{'return-probe':'Sensor reading → fan command'},data:{fiber:'Request'},power:{utility:'Utility feed',generator:'Standby feed'},heat:{gpu:'Heat rejection','cpu-rack':'Air cooling'}})){
    const source=activeTour?tours[mode][index].source:null;
    const links=edges.filter(e=>e.flow===kind&&energized(e,source)), starts=unique(links.map(e=>e.from)).filter(id=>!links.some(e=>e.to===id));
    function walk(path){
@@ -66,7 +68,9 @@ function paint(focus){
  $('prev').disabled=index===0;$('next').textContent=index===tours[mode].length-1?'Restart':'Next step';
  $('tourbar').hidden=!activeTour;$('tourStep').textContent=$('counter').textContent;$('tourHeading').textContent=step.title;$('tourPrimer').textContent=step.text;$('tourPrev').disabled=index===0;
  for(const [id,val] of [['rear',rear],['door',door],['lid',lid],['plateLift',plateLift]])pressed($(id),val);
+ renderWalkPanel(mode,index,activeTour);
  const shot=activeTour?step:{};
+ if(shot.meter)$('stageMeta').textContent=shot.meter;
  $('section').hidden=!shot.study||map;
  $('section').textContent=section?'Reassemble':'Show cutaway';
  if(activeTour && step.source)$('stageMeta').textContent=({grid:'Utility feed active',battery:'Battery bridge active',standby:'Generator feed active'})[step.source];
