@@ -25,3 +25,17 @@ for(let rate=1;rate<=8;rate++){
  const r=network.simulate(rate),expected=Math.max(0,250-1000/rate)*(r.requests-1)/2;
  if(Math.abs(r.meanDelayMs-expected)>1e-6)throw Error('Queue mismatch at '+rate);
 }
+const {heatWalk}=await import('../dist/heat-walk.js');
+for(const step of heatWalk){
+ if(!byId.has(step.id))throw Error('Missing heat-tour stop');
+ if(step.track && !edges.some(e=>e.flow==='heat'&&e.from===step.track[0]&&e.to===step.track[1]))throw Error('Missing heat-tour physical route');
+}
+const pieces=[];
+fitted.model.traverse(o=>{if(o.userData.plate||o.userData.lid||o.userData.door)pieces.push(o)});
+for(const action of ['door','lid','plate','cap'])if(!pieces.some(o=>o.userData[action]))throw Error('Missing articulated part '+action);
+cut(fitted.model,true,true,0,{door:0,lid:0,plate:0});
+const rest=pieces.map(o=>[o.position.clone(),o.rotation.y]);
+cut(fitted.model,true,true,.8,{door:1,lid:1,plate:1});
+for(const [i,o] of pieces.entries())if(o.position.equals(rest[i][0])&&o.rotation.y===rest[i][1])throw Error('Stationary articulated part');
+cut(fitted.model,true,true,0,{door:0,lid:0,plate:0});
+for(const [i,o] of pieces.entries())if(!o.position.equals(rest[i][0])||o.rotation.y!==rest[i][1])throw Error('Cutaway reset drift');

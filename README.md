@@ -4,6 +4,13 @@ Explore a fictional inference facility from the utility entrance down to a GPU p
 
 ![Cutaway of the inference hall with an electrical yard to the west and a cooling plant to the east](docs/evidence/campus.png)
 
+## Follow the heat
+
+[Enter the service-side rack](https://datacenter.eoooio.chatgpt.site/#tour/journey/1). Compare the optical jumpers, power leads and coolant fittings, then withdraw the sled, lift the lid and separate the cold plate. In the exploded cutaway the interface pad stays over the silicon while the copper base exposes its channels. Step forward to reinstall the hardware and follow the physical return route to the outdoor fan bank. Each stop can be paused, orbited or opened directly by URL.
+
+![Service-side rack and utility connections](docs/evidence/detail-rear.png)
+![Exploded cold plate, coolant channels and thermal interface](docs/evidence/detail-plate.png)
+
 ## First request to first token
 
 1. Choose **One request** under **Guided explorations**. A prompt enters at the carrier fiber handoff. Step through the serving gateway and rack network.

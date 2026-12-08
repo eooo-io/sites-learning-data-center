@@ -1,3 +1,4 @@
+import {buildDetails} from './detail.js';
 import * as T from './three.module.js';
 export const home={target:[0,.45,0],direction:[19,16,24],distance:39};
 export function assemble(modules,{deferDetails=false}={}){
@@ -28,6 +29,12 @@ export function assemble(modules,{deferDetails=false}={}){
     }return group;
   }};
   for(const module of modules)module.build(T,model,api);
+  // Layered footprints ground the cabinets even in the software projection.
+  for(const x of [-3.3,-2.2,-1.1,0,1.1,2.2,3.3])for(const z of [0,2.6]){
+    api.box('hall',[x,.003,z],[.76,.003,1.26],0x81918e);
+    api.box('hall',[x,.006,z],[.70,.003,1.19],0x526265);
+  }
+  api.detail(()=>buildDetails(T,model,api));
   model.traverse(o=>{if(o.userData.sled)o.userData.originalZ=o.position.z});
   return {scene,model,api,loadDetails(){for(const create of pending.splice(0))create();model.traverse(o=>{if(o.userData.sled && o.userData.originalZ===undefined)o.userData.originalZ=o.position.z})}};
 }
@@ -35,10 +42,18 @@ export function cameraPose(camera,target,distance,dir=home.direction){
   camera.position.copy(new T.Vector3(...dir).normalize().multiplyScalar(distance).add(new T.Vector3(...target)));
   camera.lookAt(...target);camera.updateMatrixWorld();
 }
-export function cut(model,roof,wall,slide=0){
+export function cut(model,roof,wall,slide=0,{door=slide>0?1:0,lid=slide>0?1:0,plate=0}={}){
   model.traverse(o=>{
-    if(o.userData.roof)o.visible=!roof;
-    if(o.userData.wall)o.visible=!wall;
-    if(o.userData.sled)o.position.z=o.userData.originalZ+slide;
+    const d=o.userData;
+    if(d.roof)o.visible=!roof;
+    if(d.wall)o.visible=!wall;
+    if(d.door)o.rotation.y=-door*1.72;
+    if(!d.sled)return;
+    d.originalX??=o.position.x;d.originalY??=o.position.y;
+    d.originalZ??=o.position.z;
+    o.position.set(d.originalX,d.originalY,d.originalZ+slide);
+    if(d.lid){o.position.y+=lid*.29;o.position.x-=lid*.65}
+    if(d.plate){o.position.x-=plate*.13;o.position.y+=plate*.053}
+    if(d.cap){o.position.x-=plate*.145;o.position.y+=plate*.036}
   });
 }

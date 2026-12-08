@@ -20,7 +20,9 @@ export function triangles(root,camera,width,height){
         a.applyMatrix4(mat);b.applyMatrix4(mat);c.applyMatrix4(mat);
         if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)<=0||Math.min(a.z,b.z,c.z)<-1||Math.max(a.z,b.z,c.z)>1)continue;
         if(Math.min(a.x,b.x,c.x)>1||Math.max(a.x,b.x,c.x)<-1||Math.min(a.y,b.y,c.y)>1||Math.max(a.y,b.y,c.y)<-1)continue;
-        const shade=.66+.47*Math.max(0,normal.dot(light));
+        const lambert=Math.max(0,normal.dot(light));
+        const sheen=(material.metalness??0)*Math.pow(lambert,3+6*(1-(material.roughness??1)));
+        const shade=.64+.49*lambert+.23*sheen;
         const col=(Math.min(255,R*shade)<<16)|(Math.min(255,G*shade)<<8)|Math.min(255,B*shade);
         rows.push([(a.z+b.z+c.z)/3,'#'+col.toString(16).padStart(6,'0'),(1+a.x)*width/2,(1-a.y)*height/2,(1+b.x)*width/2,(1-b.y)*height/2,(1+c.x)*width/2,(1-c.y)*height/2,a.z,b.z,c.z]);
       }

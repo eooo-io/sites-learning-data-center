@@ -60,13 +60,15 @@ export const activity = [
 ];
 export function build(T,root,{box,cyl,pipe}) {
   const copper=0xd38a5a, cool=0x54aeba, hot=0xcf815d, steel=0x9caab0, slate=0x384f59;
-  const plate=(m)=>{m.userData.sled=true;};
-  plate(box('plate',[0,1.311,0],[.12,.002,.122],0xb1b5b3));
-  plate(box('plate',[0,1.321,0],[.12,.018,.122],copper));
-  for (const x of [-.05,.05]) for (const z of [-.05,.05]) plate(cyl('plate',[x,1.332,z],.005,.004,steel,6));
+  const plate=(m)=>{m.userData.sled=true;m.userData.plate=true;return m};
+  box('plate',[0,1.311,0],[.12,.002,.122],0xb1b5b3).userData.sled=true;
+  plate(box('plate',[0,1.315,0],[.12,.006,.122],copper));
+  for(const x of [-.058,.058])plate(box('plate',[x,1.321,0],[.004,.008,.122],copper));
+  plate(box('plate',[0,1.327,0],[.12,.006,.122],copper)).userData.cap=true;
+  for (const x of [-.05,.05]) for (const z of [-.05,.05]) plate(cyl('plate',[x,1.332,z],.005,.004,steel,6)).userData.cap=true;
   for (const [x,jx,color] of [[-.044,.09,cool],[.044,.15,hot]]) {
-    plate(cyl('plate',[x,1.334,-.04],.012,.013,0xc8a779,8));
-    plate(pipe('plate',[[x,1.335,-.04],[x,1.35,-.1],[jx,1.35,-.15],[jx,1.33,-.575]],.008,color));
+    plate(cyl('plate',[x,1.334,-.04],.012,.013,0xc8a779,8)).userData.cap=true;
+    plate(pipe('plate',[[x,1.335,-.04],[x,1.35,-.1],[jx,1.35,-.15],[jx,1.33,-.575]],.008,color)).userData.cap=true;
     pipe('manifold',[[jx,1.33,-.575],[jx,1.33,-.64],[color===cool?.2:.28,1.33,-.64]],.008,color);
   }
   for(const [x,color,upper] of [[.28,hot,2.95],[.2,cool,2.7]]) {

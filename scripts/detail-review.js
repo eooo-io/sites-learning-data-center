@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import * as T from '../dist/three.module.js';
+import {assemble,cameraPose,cut} from '../dist/geometry.js';
+import {modules} from '../dist/catalog.js';
+import {raster} from '../dist/project.js';
+const {model}=assemble(modules);
+const rear=process.argv[2]==='rear',camera=new T.PerspectiveCamera(36,1040/590,.006,220);
+cut(model,true,true,rear?0:.8,{door:rear?0:1,lid:rear?0:1,plate:rear?0:1});
+if(rear)for(const o of model.children)if(['cluster','cpu-rack','storage'].includes(o.userData.id))o.visible=false;
+cameraPose(camera,rear?[0,1.05,0]:[-.13,1.374,.8],rear?4.15:.64,rear?[1,.5,-2.35]:[.38,1.3,1.2]);
+fs.writeFileSync(process.argv[3],raster(model,camera,1040,590));
